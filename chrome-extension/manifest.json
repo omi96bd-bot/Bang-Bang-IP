@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Bang Bang IP",
+  "version": "2.0.0",
+  "description": "Use your phone as a proxy, keep everything in sync when its IP changes: auto-detect, reconnect, match timezone/language/location, sync across browsers.",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "proxy", "storage", "webRequest", "webRequestAuthProvider",
+    "alarms", "notifications", "declarativeNetRequest", "privacy"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "icons": { "128": "icon128.png" },
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Bang Bang IP", "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["spoof.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}

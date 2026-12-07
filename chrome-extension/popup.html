@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  body { width: 350px; margin: 0; padding: 12px; font: 13px system-ui, sans-serif; }
+  h1 { font-size: 14px; margin: 0 0 8px; }
+  .card { border: 1px solid #8884; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .row > * { flex: 1; min-width: 0; }
+  select, input[type=text], input[type=password], textarea, button { font: inherit; padding: 6px; border-radius: 6px; border: 1px solid #8886; background: transparent; color: inherit; box-sizing: border-box; width: 100%; }
+  input:not([type=checkbox]) { width: 100%; }
+  button { cursor: pointer; }
+  button.primary { background: #185FA5; color: #fff; border-color: #185FA5; }
+  button.danger { color: #c0392b; }
+  button:disabled { opacity: .5; cursor: default; }
+  .big { font-size: 20px; font-weight: 600; margin: 2px 0 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cell { background: #8881; border-radius: 8px; padding: 6px 8px; }
+  .lbl { font-size: 11px; opacity: .7; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #999; margin-right: 6px; }
+  .on { background: #1D9E75; }
+  #msg, #syncerr { font-size: 12px; min-height: 16px; margin-top: 6px; opacity: .9; word-break: break-word; }
+  #syncerr { color: #c0392b; }
+  summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+  label.f { font-size: 11px; opacity: .7; display: block; }
+  label.t { display: flex; gap: 8px; align-items: center; margin: 5px 0; }
+  label.t input { width: auto; flex: none; }
+  .hist { font-size: 12px; padding: 4px 0; border-top: 1px solid #8883; }
+  .hist:first-child { border-top: none; }
+  .small { font-size: 11px; opacity: .7; }
+  textarea { height: 70px; font: 11px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+  <h1>Bang Bang IP</h1>
+
+  <div class="card">
+    <div class="row"><select id="phone"></select></div>
+    <div class="row"><button id="toggle" class="primary">Connect</button></div>
+    <div><span id="dot" class="dot"></span><span id="state">No phone selected</span></div>
+    <div class="small" id="did"></div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Phone public IP</div>
+    <div class="big" id="ip">—</div>
+    <div class="small" id="geo">Location: —</div>
+    <div class="grid" style="margin-top:8px">
+      <div class="cell"><div class="lbl">↓ Download</div><div id="down">—</div></div>
+      <div class="cell"><div class="lbl">↑ Upload</div><div id="up">—</div></div>
+      <div class="cell"><div class="lbl">Devices / conns</div><div id="devs">—</div></div>
+      <div class="cell"><div class="lbl">Data used (RX / TX)</div><div id="data">—</div></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="rotate">Rotate IP</button></div>
+    <div id="msg"></div>
+  </div>
+
+  <details class="card">
+    <summary>IP history</summary>
+    <div id="hist" class="small">No changes recorded yet.</div>
+  </details>
+
+  <details class="card">
+    <summary>Sync and match settings</summary>
+    <label class="t"><input type="checkbox" data-cfg="notify"> Notify when IP changes or phone goes offline</label>
+    <label class="t"><input type="checkbox" data-cfg="autoReconnect"> Auto-reconnect proxy if Chrome loses it</label>
+    <label class="t"><input type="checkbox" data-cfg="matchTz"> Match timezone to IP</label>
+    <label class="t"><input type="checkbox" data-cfg="matchLang"> Match language to IP</label>
+    <label class="t"><input type="checkbox" data-cfg="matchGeo"> Match location to IP</label>
+    <label class="t"><input type="checkbox" data-cfg="webrtc"> Block WebRTC IP leak while connected</label>
+    <label class="t"><input type="checkbox" data-cfg="syncOn"> Sync phones and settings across browsers</label>
+    <label class="t"><input type="checkbox" data-cfg="syncPass"> Also sync passwords (stored in your Google account)</label>
+    <div id="syncerr"></div>
+    <div class="small">IP lookups use ipwho.is (fallback ipapi.co). Timezone, language and location matching is best effort.</div>
+  </details>
+
+  <details class="card" id="pairBox">
+    <summary>Pair with a code</summary>
+    <label class="f">Pairing code from the Bang Bang IP app</label>
+    <input type="text" id="pairCode" placeholder="BB1.eyJ2IjoxLC4uLg">
+    <label class="f">Label (optional)</label>
+    <input type="text" id="pairLabel" placeholder="My Samsung">
+    <div class="row" style="margin-top:6px"><button id="pairBtn" class="primary">Pair phone</button></div>
+    <div class="row"><button id="scanBtn">Scan QR</button><button id="showQr">Show QR</button></div>
+    <div id="qrBox" style="margin-top:6px"></div>
+    <div class="small">In the app: tap Copy code and paste it here, or tap Show QR in the app and press Scan QR here. Show QR here moves the selected phone to another browser. Tailscale must be on for both devices.</div>
+  </details>
+
+  <details class="card">
+    <summary>Manage phones</summary>
+    <label class="f">Label</label><input type="text" id="f_label" placeholder="Phone 1 - GP">
+    <label class="f">Host / Tailscale IP</label><input type="text" id="f_host" placeholder="100.64.0.1">
+    <div class="row">
+      <div><label class="f">Proxy port</label><input type="text" id="f_pport" value="8080" inputmode="numeric"></div>
+      <div><label class="f">Control port</label><input type="text" id="f_cport" value="8081" inputmode="numeric"></div>
+    </div>
+    <div class="row">
+      <div><label class="f">Username</label><input type="text" id="f_user" placeholder="optional"></div>
+      <div><label class="f">Password</label><input type="password" id="f_pass" placeholder="optional"></div>
+    </div>
+    <div class="row">
+      <button id="save" class="primary">Save</button>
+      <button id="edit">Edit selected</button>
+      <button id="del" class="danger">Delete</button>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>Export / import</summary>
+    <textarea id="io" placeholder="Export fills this box. Paste JSON here to import."></textarea>
+    <div class="row" style="margin-top:6px">
+      <button id="exp">Export</button>
+      <button id="imp">Import</button>
+    </div>
+    <div class="small">Export includes passwords. Use this for browsers without Chrome sync (Brave, Edge).</div>
+  </details>
+
+  <script src="qrcode.js"></script>
+  <script src="common.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Bang Bang IP</string>
+    <string name="acc_label">Bang Bang IP Rotator</string>
+    <string name="acc_desc">Opens Quick Settings and toggles Airplane mode to rotate the mobile IP. Only used when you press Rotate IP.</string>
+</resources>
